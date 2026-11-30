@@ -57,6 +57,7 @@ form.addEventListener('submit', async (event) => {
   input.value = '';
   const button = form.querySelector('button');
   button.disabled = true;
+  button.textContent = 'Asking…';
 
   try {
     const response = await fetch('/api/ask', {
@@ -76,6 +77,7 @@ form.addEventListener('submit', async (event) => {
     addMessage(error.message, 'assistant');
   } finally {
     button.disabled = false;
+    button.textContent = 'Ask';
   }
 });
 
