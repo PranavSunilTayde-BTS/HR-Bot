@@ -11,6 +11,10 @@ h1 { margin: 0; font-size: 26px; }
 .messages { overflow-y: auto; padding: 24px; }
 .message { max-width: 78%; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; line-height: 1.55; white-space: pre-wrap; }
 .message.assistant { background: #f1f5f9; border-top-left-radius: 4px; }
+.message.assistant h3 { margin: 12px 0 6px; font-size: 16px; color: #24466d; }
+.message.assistant p { margin: 6px 0; }
+.message.assistant ul, .message.assistant ol { margin: 6px 0 10px 20px; padding-left: 18px; }
+.message.assistant li { margin: 4px 0; }
 .message.user { margin-left: auto; background: #24466d; color: white; border-top-right-radius: 4px; }
 .sources { margin-top: 12px; padding-top: 10px; border-top: 1px solid #dbe3ec; color: #64748b; font-size: 12px; white-space: normal; }
 .composer { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 16px; border-top: 1px solid #e8edf3; }
