@@ -32,8 +32,8 @@ def llm_answer(question: str, evidence: list[dict]) -> str:
         elif settings.llm_provider == "azure_openai":
             from openai import AzureOpenAI
             client = AzureOpenAI(
-                api_key=settings.openai_api_key,
-                api_version="2024-10-21",
+                api_key=settings.azure_openai_api_key,
+                api_version=settings.azure_openai_api_version,
                 azure_endpoint=settings.azure_openai_endpoint,
             )
             model = settings.azure_openai_deployment
