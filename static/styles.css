@@ -57,16 +57,25 @@ h1 { margin: 0; color: var(--text); font-size: 26px; }
 .status.ready { background: var(--ready-bg); color: var(--ready-text); }
 
 .new-chat-button {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 11px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--text);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
 }
-.new-chat-button:hover { background: var(--surface-soft); }
+.new-chat-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; }
+.new-chat-button:hover { background: var(--surface-soft); border-color: var(--input-border); color: var(--accent-hover); }
 .new-chat-button:focus-visible { outline: 3px solid rgba(82, 121, 154, .28); outline-offset: 2px; }
 
 .theme-toggle {
