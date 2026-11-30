@@ -3,7 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>HR Bot</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('hr-bot-theme');
+        const theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (_) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -16,7 +30,13 @@
           <h1>HR Bot</h1>
         </div>
       </div>
-      <span id="status" class="status">Checking index</span>
+      <div class="header-actions">
+        <span id="status" class="status">Checking index</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+          <span id="theme-label" class="theme-label">Dark</span>
+        </button>
+      </div>
     </section>
 
     <section class="chat-panel">

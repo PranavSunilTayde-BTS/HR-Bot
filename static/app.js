@@ -2,6 +2,8 @@ const form = document.querySelector('#ask-form');
 const input = document.querySelector('#question');
 const messages = document.querySelector('#messages');
 const status = document.querySelector('#status');
+const themeToggle = document.querySelector('#theme-toggle');
+const themeLabel = document.querySelector('#theme-label');
 
 async function checkHealth() {
   try {
@@ -164,6 +166,43 @@ function renderAssistantMarkdown(container, markdown) {
 
   flushParagraph();
   flushList();
+}
+
+function activeTheme() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+function updateThemeControl(theme) {
+  const dark = theme === 'dark';
+  themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  themeToggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  themeLabel.textContent = dark ? 'Light' : 'Dark';
+}
+
+updateThemeControl(activeTheme());
+
+themeToggle.addEventListener('click', () => {
+  const theme = activeTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('hr-bot-theme', theme); } catch (_) {}
+  updateThemeControl(theme);
+});
+
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+const handleSystemTheme = (event) => {
+  let saved = null;
+  try { saved = localStorage.getItem('hr-bot-theme'); } catch (_) {}
+  if (saved === null) {
+    const theme = event.matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+    updateThemeControl(theme);
+  }
+};
+if (typeof systemTheme.addEventListener === 'function') {
+  systemTheme.addEventListener('change', handleSystemTheme);
+} else if (typeof systemTheme.addListener === 'function') {
+  systemTheme.addListener(handleSystemTheme);
 }
 
 checkHealth();
