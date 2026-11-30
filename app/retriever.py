@@ -25,12 +25,21 @@ class HybridRetriever:
         keyword_scores = self.bm25.get_scores(tokenize(query))
         keyword_ids = np.argsort(keyword_scores)[::-1][:settings.keyword_k].tolist()
 
+        leave_terms = {"leave", "leaves", "sick", "casual", "annual", "maternity", "paternity", "absence", "holiday", "holidays"}
+        query_tokens = set(tokenize(query))
+        leave_query = bool(query_tokens & leave_terms)
+
         rrf: dict[int, float] = {}
         for rank, index in enumerate(vector_ids[0]):
             if index >= 0:
                 rrf[int(index)] = rrf.get(int(index), 0.0) + 1.0 / (60 + rank + 1)
         for rank, index in enumerate(keyword_ids):
             rrf[int(index)] = rrf.get(int(index), 0.0) + 1.0 / (60 + rank + 1)
+
+        if leave_query:
+            for index in range(len(self.chunks)):
+                if self.chunks[index]["metadata"]["filename"] == "01_leave_policy.pdf":
+                    rrf[index] = rrf.get(index, 0.0) + 0.08
 
         ranked = sorted(rrf.items(), key=lambda item: item[1], reverse=True)[:settings.retrieval_k]
         results = []

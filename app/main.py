@@ -56,9 +56,14 @@ def ask(request: AskRequest):
         return AskResponse(answer=UNAVAILABLE, sources=[], policy_found=False)
 
     evidence = retriever.search(request.question)
+    conversational = request.question.strip().lower()
+    leave_terms = {"leave", "leaves", "sick", "casual", "annual", "maternity", "paternity", "absence", "holiday", "holidays"}
+    leave_query = bool(set(conversational.replace("-", " ").split()) & leave_terms)
+
     relevant = [
         item for item in evidence
-        if item["vector_score"] >= settings.similarity_threshold or item["bm25_score"] > 0.5
+        if (item["vector_score"] >= settings.similarity_threshold or item["bm25_score"] > (0.35 if leave_query else 0.5))
+        and (not leave_query or item["metadata"]["filename"] == "01_leave_policy.pdf")
     ]
 
     if not relevant:
