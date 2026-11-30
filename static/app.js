@@ -100,6 +100,7 @@ function renderAssistantMarkdown(container, markdown) {
   const lines = markdown.replace(/\r/g, '').split('\n');
   let paragraph = [];
   let list = null;
+  let orderedCounter = 0;
 
   const flushParagraph = () => {
     if (!paragraph.length) return;
@@ -114,6 +115,7 @@ function renderAssistantMarkdown(container, markdown) {
       container.append(list);
       list = null;
     }
+    orderedCounter = 0;
   };
 
   lines.forEach((line) => {
@@ -155,6 +157,9 @@ function renderAssistantMarkdown(container, markdown) {
         list = document.createElement('ol');
       }
       const li = document.createElement('li');
+      const sourceNumber = Number(trimmed.match(/^([0-9]+)[.)]/)[1]);
+      orderedCounter = orderedCounter === 0 ? sourceNumber : orderedCounter + 1;
+      li.value = orderedCounter;
       appendInlineMarkdown(li, numbered[1]);
       list.append(li);
       return;
