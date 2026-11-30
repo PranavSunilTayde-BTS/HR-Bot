@@ -4,16 +4,14 @@ from pathlib import Path
 
 import faiss
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from app.config import settings
-from app.indexer import tokenize
+from app.indexer import tokenize, local_embeddings
 
 
 class HybridRetriever:
     def __init__(self):
         index_dir = Path(settings.indexes_dir)
-        self.model = SentenceTransformer(settings.embedding_model)
         self.faiss_index = faiss.read_index(str(index_dir / "policies.faiss"))
         self.chunks = json.loads((index_dir / "chunks.json").read_text(encoding="utf-8"))
         with (index_dir / "bm25.pkl").open("rb") as handle:
@@ -21,7 +19,7 @@ class HybridRetriever:
         self.bm25 = bm25_data["bm25"]
 
     def search(self, query: str) -> list[dict]:
-        vector_query = self.model.encode([query], normalize_embeddings=True, show_progress_bar=False).astype("float32")
+        vector_query = local_embeddings([query])
         vector_scores, vector_ids = self.faiss_index.search(vector_query, min(settings.vector_k, len(self.chunks)))
 
         keyword_scores = self.bm25.get_scores(tokenize(query))

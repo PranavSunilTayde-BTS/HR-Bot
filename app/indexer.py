@@ -3,9 +3,9 @@ import pickle
 from pathlib import Path
 
 import faiss
+import hashlib
 import numpy as np
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
 
 from app.chunker import parse_pdfs
 from app.config import settings
@@ -29,14 +29,8 @@ def build_index() -> dict:
     if not chunks:
         raise RuntimeError(f"No PDF policy files found in {policies_dir}")
 
-    model = SentenceTransformer(settings.embedding_model)
     texts = [chunk["text"] for chunk in chunks]
-    embeddings = model.encode(
-        texts,
-        batch_size=settings.embedding_batch_size,
-        normalize_embeddings=True,
-        show_progress_bar=False,
-    ).astype("float32")
+    embeddings = local_embeddings(texts)
 
     index = faiss.IndexFlatIP(embeddings.shape[1])
     index.add(embeddings)
@@ -53,6 +47,19 @@ def build_index() -> dict:
         pickle.dump({"bm25": bm25, "texts": texts, "metadata": metadata}, handle)
 
     return {"documents": len(chunks), "pdfs": len(list(policies_dir.glob("*.pdf"))) }
+
+
+def local_embeddings(texts: list[str], dimensions: int = 768) -> np.ndarray:
+    embeddings = np.zeros((len(texts), dimensions), dtype="float32")
+    for row, text in enumerate(texts):
+        for token in tokenize(text):
+            digest = hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest()
+            column = int.from_bytes(digest, "little") % dimensions
+            embeddings[row, column] += 1.0
+        norm = np.linalg.norm(embeddings[row])
+        if norm:
+            embeddings[row] /= norm
+    return embeddings
 
 
 if __name__ == "__main__":
