@@ -17,25 +17,61 @@ def _clean(text: str) -> str:
     return text.strip()
 
 
+def _table_to_markdown(rows: list[list[str | None]]) -> str:
+    cleaned = [
+        [re.sub(r"\s+", " ", str(cell or "")).strip() for cell in row]
+        for row in rows
+        if any(cell for cell in row)
+    ]
+    if not cleaned:
+        return ""
+
+    column_count = max(len(row) for row in cleaned)
+    cleaned = [row + [""] * (column_count - len(row)) for row in cleaned]
+
+    lines = ["[Table]"]
+    lines.append("| " + " | ".join(cleaned[0]) + " |")
+    lines.append("| " + " | ".join(["---"] * column_count) + " |")
+    for row in cleaned[1:]:
+        lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines)
+
+
 def _sections_from_pdf(path: Path) -> list[dict]:
     doc = fitz.open(path)
     sections: list[dict] = []
     current = "General Policy Information"
-    page_sections: dict[int, str] = {}
 
     for page_number in range(doc.page_count):
-        text = _clean(doc[page_number].get_text("text"))
-        if not text:
-            continue
-        lines = text.splitlines()
-        page_cursor = ""
-        for line in lines:
-            candidate = line.strip()
-            if candidate and HEADING_RE.match(candidate) and len(candidate) <= 120:
-                current = candidate
-            page_cursor += candidate + "\n"
-        page_sections[page_number + 1] = current
-        sections.append({"page": page_number + 1, "section": current, "text": page_cursor.strip()})
+        page = doc[page_number]
+        text = _clean(page.get_text("text"))
+        if text:
+            lines = text.splitlines()
+            page_cursor = ""
+            for line in lines:
+                candidate = line.strip()
+                if candidate and HEADING_RE.match(candidate) and len(candidate) <= 120:
+                    current = candidate
+                page_cursor += candidate + "\n"
+            sections.append({
+                "page": page_number + 1,
+                "section": current,
+                "text": page_cursor.strip(),
+                "content_type": "text",
+            })
+
+        # Images are intentionally ignored. Native PDF tables are converted to
+        # structured Markdown-style text for indexing and retrieval.
+        for table in page.find_tables().tables:
+            table_text = _table_to_markdown(table.extract())
+            if table_text:
+                sections.append({
+                    "page": page_number + 1,
+                    "section": current,
+                    "text": table_text,
+                    "content_type": "table",
+                })
+
     doc.close()
     return sections
 
@@ -80,6 +116,7 @@ def parse_pdfs(policies_dir: str, target_chars: int = 2400, overlap_ratio: float
                         "filename": path.name,
                         "page": page_part["page"],
                         "section": page_part["section"],
+                        "content_type": page_part["content_type"],
                         "chunk_index": chunk_index,
                     },
                 })
