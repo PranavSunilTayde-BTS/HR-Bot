@@ -3,20 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>HR Bot</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('hr-bot-theme');
+        const theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (_) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <main class="app-shell">
     <section class="header">
       <div class="brand">
-        <img src="/Bajaj_Markets_Logo_Digital_1_ccb3a5e0a2.png" alt="Bajaj Markets logo" class="brand-logo">
+        <img src="/Bajaj_Markets_Logo_Digital_1_ccb3a5e0a2.png?v=balanced" alt="Bajaj Markets" class="brand-logo" width="200" height="69">
         <div>
           <p class="eyebrow">Internal Knowledge</p>
           <h1>HR Bot</h1>
         </div>
       </div>
-      <span id="status" class="status">Checking index</span>
+      <div class="header-actions">
+        <span id="status" class="status">Checking index</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+          <span id="theme-label" class="theme-label">Dark</span>
+        </button>
+      </div>
     </section>
 
     <section class="chat-panel">
