@@ -36,11 +36,30 @@ def health():
 
 @app.post("/api/ask", response_model=AskResponse)
 def ask(request: AskRequest):
+    conversational = request.question.strip().lower()
+    greetings = {"hi", "hello", "hey", "good morning", "good afternoon", "good evening"}
+    if conversational in greetings:
+        return AskResponse(
+            answer="Hello! I'm the HR Policy Assistant. I can answer questions about company HR policies such as leave, benefits, code of conduct, and remote work. What would you like to know?",
+            sources=[],
+            policy_found=True,
+        )
+
+    if conversational.startswith(("what can you do", "who are you", "what is your purpose")):
+        return AskResponse(
+            answer="I answer questions using the indexed company HR policy documents, including leave, benefits, conduct, performance, and remote work policies.",
+            sources=[],
+            policy_found=True,
+        )
+
     if retriever is None:
         return AskResponse(answer=UNAVAILABLE, sources=[], policy_found=False)
 
     evidence = retriever.search(request.question)
-    relevant = [item for item in evidence if item["vector_score"] >= settings.similarity_threshold]
+    relevant = [
+        item for item in evidence
+        if item["vector_score"] >= settings.similarity_threshold or item["bm25_score"] > 0.5
+    ]
 
     if not relevant:
         return AskResponse(answer=UNAVAILABLE, sources=[], policy_found=False)

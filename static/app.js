@@ -54,7 +54,12 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify({question})
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || 'Request failed');
+    if (!response.ok) {
+      const detail = Array.isArray(data.detail)
+        ? data.detail.map(error => error.msg).join(', ')
+        : (typeof data.detail === 'string' ? data.detail : 'Request failed');
+      throw new Error(detail);
+    }
     addMessage(data.answer, 'assistant', data.sources || []);
   } catch (error) {
     addMessage(error.message, 'assistant');

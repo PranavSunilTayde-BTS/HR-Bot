@@ -43,6 +43,7 @@ class HybridRetriever:
             results.append({
                 **self.chunks[index],
                 "vector_score": score_by_id.get(index, 0.0),
+                "bm25_score": float(keyword_scores[index]),
                 "fusion_score": fusion_score,
             })
         return results
