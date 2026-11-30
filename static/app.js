@@ -14,7 +14,7 @@ async function checkHealth() {
   }
 }
 
-function addMessage(text, role, sources = []) {
+function addMessage(text, role, sources = [], usage = null) {
   const article = document.createElement('article');
   article.className = `message ${role}`;
   article.textContent = text;
@@ -31,6 +31,13 @@ function addMessage(text, role, sources = []) {
       list.append(span);
     });
     article.append(list);
+  }
+
+  if (usage && usage.total_tokens > 0) {
+    const usageDiv = document.createElement('div');
+    usageDiv.className = 'usage';
+    usageDiv.textContent = `Tokens — Prompt: ${usage.prompt_tokens}, Completion: ${usage.completion_tokens}, Total: ${usage.total_tokens}`;
+    article.append(usageDiv);
   }
 
   messages.append(article);
@@ -60,7 +67,7 @@ form.addEventListener('submit', async (event) => {
         : (typeof data.detail === 'string' ? data.detail : 'Request failed');
       throw new Error(detail);
     }
-    addMessage(data.answer, 'assistant', data.sources || []);
+    addMessage(data.answer, 'assistant', data.sources || [], data.usage || null);
   } catch (error) {
     addMessage(error.message, 'assistant');
   } finally {

@@ -9,7 +9,7 @@ from app.answer import UNAVAILABLE, llm_answer
 from app.config import settings
 from app.indexer import build_index
 from app.retriever import HybridRetriever
-from app.schemas import AskRequest, AskResponse, Source
+from app.schemas import AskRequest, AskResponse, Source, TokenUsage
 
 retriever: HybridRetriever | None = None
 
@@ -69,7 +69,7 @@ def ask(request: AskRequest):
     if not relevant:
         return AskResponse(answer=UNAVAILABLE, sources=[], policy_found=False)
 
-    answer = llm_answer(request.question, relevant)
+    answer, usage = llm_answer(request.question, relevant)
     sources = [
         Source(
             title=item["metadata"].get("title", "HR Policy"),
@@ -79,7 +79,7 @@ def ask(request: AskRequest):
         )
         for item in relevant[:5]
     ]
-    return AskResponse(answer=answer, sources=sources, policy_found=True)
+    return AskResponse(answer=answer, sources=sources, policy_found=True, usage=TokenUsage(**usage))
 
 
 @app.post("/api/reindex")

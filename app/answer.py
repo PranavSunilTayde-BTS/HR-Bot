@@ -20,9 +20,9 @@ def extractive_answer(question: str, evidence: list[dict]) -> str:
     return f"Based only on the indexed HR policy content:\n\n{joined}"
 
 
-def llm_answer(question: str, evidence: list[dict]) -> str:
+def llm_answer(question: str, evidence: list[dict]) -> tuple[str, dict]:
     if settings.llm_provider == "none":
-        return extractive_answer(question, evidence)
+        return extractive_answer(question, evidence), {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
     try:
         if settings.llm_provider == "openai":
@@ -38,7 +38,7 @@ def llm_answer(question: str, evidence: list[dict]) -> str:
             )
             model = settings.azure_openai_deployment
         else:
-            return extractive_answer(question, evidence)
+            return extractive_answer(question, evidence), {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
         context = "\n\n".join(
             f"Source: {e['metadata']['filename']} | Page {e['metadata']['page']} | {e['metadata']['section']}\n{e['text']}"
@@ -79,6 +79,12 @@ def llm_answer(question: str, evidence: list[dict]) -> str:
             f"Question: {question}\n\nPolicy evidence:\n{context}"
         )
         response = client.chat.completions.create(model=model, messages=[{"role": "user", "content": prompt}], temperature=0)
-        return response.choices[0].message.content.strip()
+        usage = getattr(response, "usage", None)
+        usage_dict = {
+            "prompt_tokens": int(getattr(usage, "prompt_tokens", 0) or 0),
+            "completion_tokens": int(getattr(usage, "completion_tokens", 0) or 0),
+            "total_tokens": int(getattr(usage, "total_tokens", 0) or 0),
+        }
+        return response.choices[0].message.content.strip(), usage_dict
     except Exception:
-        return UNAVAILABLE
+        return UNAVAILABLE, {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}

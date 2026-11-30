@@ -12,7 +12,14 @@ class Source(BaseModel):
     section: str
 
 
+class TokenUsage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+
+
 class AskResponse(BaseModel):
     answer: str
     sources: list[Source]
     policy_found: bool
+    usage: TokenUsage = TokenUsage()
