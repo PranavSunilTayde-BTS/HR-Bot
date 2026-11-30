@@ -2,8 +2,11 @@ const form = document.querySelector('#ask-form');
 const input = document.querySelector('#question');
 const messages = document.querySelector('#messages');
 const status = document.querySelector('#status');
+const newChatButton = document.querySelector('#new-chat');
 const themeToggle = document.querySelector('#theme-toggle');
 const themeLabel = document.querySelector('#theme-label');
+let chatGeneration = 0;
+let activeRequest = null;
 
 async function checkHealth() {
   try {
@@ -55,9 +58,12 @@ form.addEventListener('submit', async (event) => {
   const question = input.value.trim();
   if (!question) return;
 
+  const requestGeneration = chatGeneration;
   addMessage(question, 'user');
   input.value = '';
   const button = form.querySelector('button');
+  const controller = new AbortController();
+  activeRequest = controller;
   button.disabled = true;
   button.textContent = 'Asking…';
 
@@ -65,7 +71,8 @@ form.addEventListener('submit', async (event) => {
     const response = await fetch('/api/ask', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({question})
+      body: JSON.stringify({question}),
+      signal: controller.signal
     });
     const data = await response.json();
     if (!response.ok) {
@@ -74,13 +81,40 @@ form.addEventListener('submit', async (event) => {
         : (typeof data.detail === 'string' ? data.detail : 'Request failed');
       throw new Error(detail);
     }
-    addMessage(data.answer, 'assistant', data.sources || [], data.usage || null);
+    if (requestGeneration === chatGeneration) {
+      addMessage(data.answer, 'assistant', data.sources || [], data.usage || null);
+    }
   } catch (error) {
-    addMessage(error.message, 'assistant');
+    if (error.name !== 'AbortError' && requestGeneration === chatGeneration) {
+      addMessage(error.message, 'assistant');
+    }
   } finally {
-    button.disabled = false;
-    button.textContent = 'Ask';
+    if (requestGeneration === chatGeneration) {
+      activeRequest = null;
+      button.disabled = false;
+      button.textContent = 'Ask';
+    }
   }
+});
+
+newChatButton.addEventListener('click', () => {
+  chatGeneration += 1;
+  if (activeRequest) {
+    activeRequest.abort();
+    activeRequest = null;
+  }
+
+  messages.replaceChildren();
+  const welcome = document.createElement('article');
+  welcome.className = 'message assistant';
+  welcome.textContent = 'Ask a question about the indexed HR policies.';
+  messages.append(welcome);
+  input.value = '';
+
+  const askButton = form.querySelector('button');
+  askButton.disabled = false;
+  askButton.textContent = 'Ask';
+  input.focus();
 });
 
 function appendInlineMarkdown(container, text) {

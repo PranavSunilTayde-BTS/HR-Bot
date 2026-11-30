@@ -56,6 +56,19 @@ h1 { margin: 0; color: var(--text); font-size: 26px; }
 .status { min-width: 112px; text-align: center; padding: 7px 10px; border-radius: 999px; background: var(--status-bg); color: var(--status-text); font-size: 12px; }
 .status.ready { background: var(--ready-bg); color: var(--ready-text); }
 
+.new-chat-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.new-chat-button:hover { background: var(--surface-soft); }
+.new-chat-button:focus-visible { outline: 3px solid rgba(82, 121, 154, .28); outline-offset: 2px; }
+
 .theme-toggle {
   display: inline-flex;
   height: 36px;
@@ -107,4 +120,5 @@ h1 { margin: 0; color: var(--text); font-size: 26px; }
   .brand-logo { width: 140px; height: 49px; max-width: 140px; }
   h1 { font-size: 21px; }
   .status { min-width: 104px; }
+  .header-actions { flex-wrap: wrap; justify-content: flex-end; }
 }
