@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HR Policy Assistant</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="header">
+      <div>
+        <p class="eyebrow">Internal Knowledge</p>
+        <h1>HR Policy Assistant</h1>
+      </div>
+      <span id="status" class="status">Checking index</span>
+    </section>
+
+    <section class="chat-panel">
+      <div id="messages" class="messages" aria-live="polite">
+        <article class="message assistant">Ask a question about the indexed HR policies.</article>
+      </div>
+      <form id="ask-form" class="composer">
+        <input id="question" name="question" autocomplete="off" maxlength="2000"
+               placeholder="Ask about leave, benefits, conduct, or another policy…" required>
+        <button type="submit">Ask</button>
+      </form>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
