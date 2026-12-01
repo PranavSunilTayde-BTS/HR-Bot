@@ -5,7 +5,7 @@ const status = document.querySelector('#status');
 const newChatButton = document.querySelector('#new-chat');
 const themeToggle = document.querySelector('#theme-toggle');
 const themeLabel = document.querySelector('#theme-label');
-const STREAM_CHAR_DELAY_MS = 12;
+const STREAM_CHAR_DELAY_MS = 40;
 let chatGeneration = 0;
 let activeRequest = null;
 
