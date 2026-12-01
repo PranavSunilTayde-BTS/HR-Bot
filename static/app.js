@@ -5,6 +5,7 @@ const status = document.querySelector('#status');
 const newChatButton = document.querySelector('#new-chat');
 const themeToggle = document.querySelector('#theme-toggle');
 const themeLabel = document.querySelector('#theme-label');
+const STREAM_CHAR_DELAY_MS = 40;
 let chatGeneration = 0;
 let activeRequest = null;
 
@@ -28,6 +29,13 @@ function addMessage(text, role, sources = [], usage = null) {
     article.textContent = text;
   }
 
+  appendMessageDetails(article, sources, usage);
+  messages.append(article);
+  messages.scrollTop = messages.scrollHeight;
+  return article;
+}
+
+function appendMessageDetails(article, sources, usage) {
   if (sources.length) {
     const list = document.createElement('div');
     list.className = 'sources';
@@ -48,9 +56,39 @@ function addMessage(text, role, sources = [], usage = null) {
     usageDiv.textContent = `Tokens — Prompt: ${usage.prompt_tokens}, Completion: ${usage.completion_tokens}, Total: ${usage.total_tokens}`;
     article.append(usageDiv);
   }
+}
 
-  messages.append(article);
-  messages.scrollTop = messages.scrollHeight;
+async function readSseEvents(response, onEvent) {
+  if (!response.body) {
+    throw new Error('Streaming is not supported by this browser.');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const processFrame = async (frame) => {
+    const data = frame
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n');
+    if (data) await onEvent(JSON.parse(data));
+  };
+
+  while (true) {
+    const {value, done} = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), {stream: !done});
+    let frameEnd = buffer.indexOf('\n\n');
+    while (frameEnd !== -1) {
+      await processFrame(buffer.slice(0, frameEnd).replace(/\r$/, ''));
+      buffer = buffer.slice(frameEnd + 2);
+      frameEnd = buffer.indexOf('\n\n');
+    }
+    if (done) break;
+  }
+
+  if (buffer.trim()) await processFrame(buffer);
 }
 
 form.addEventListener('submit', async (event) => {
@@ -66,26 +104,75 @@ form.addEventListener('submit', async (event) => {
   activeRequest = controller;
   button.disabled = true;
   button.textContent = 'Asking…';
+  let answerArticle = null;
+  let streamedAnswer = '';
+  let sources = [];
+  let usage = null;
+  let pendingCharacters = [];
+  let nextCharacter = 0;
+  let streamFinished = false;
+  let typewriter;
 
   try {
-    const response = await fetch('/api/ask', {
+    const response = await fetch('/api/ask/stream', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({question}),
       signal: controller.signal
     });
-    const data = await response.json();
     if (!response.ok) {
+      const data = await response.json();
       const detail = Array.isArray(data.detail)
         ? data.detail.map(error => error.msg).join(', ')
         : (typeof data.detail === 'string' ? data.detail : 'Request failed');
       throw new Error(detail);
     }
+    answerArticle = document.createElement('article');
+    answerArticle.className = 'message assistant';
+    messages.append(answerArticle);
+
+    typewriter = (async () => {
+      while (requestGeneration === chatGeneration) {
+        if (nextCharacter < pendingCharacters.length) {
+          streamedAnswer += pendingCharacters[nextCharacter];
+          nextCharacter += 1;
+          answerArticle.textContent = streamedAnswer;
+          messages.scrollTop = messages.scrollHeight;
+          await new Promise((resolve) => setTimeout(resolve, STREAM_CHAR_DELAY_MS));
+        } else if (streamFinished) {
+          return;
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, STREAM_CHAR_DELAY_MS));
+        }
+      }
+    })();
+
+    await readSseEvents(response, (eventData) => {
+      if (requestGeneration !== chatGeneration) return;
+      if (eventData.type === 'metadata') {
+        sources = eventData.sources || [];
+      } else if (eventData.type === 'token') {
+        pendingCharacters.push(...Array.from(eventData.text || ''));
+      } else if (eventData.type === 'usage') {
+        usage = eventData.usage || null;
+      } else if (eventData.type === 'error') {
+        throw new Error(eventData.message || 'The answer stream failed.');
+      }
+    });
+    streamFinished = true;
+    await typewriter;
+
     if (requestGeneration === chatGeneration) {
-      addMessage(data.answer, 'assistant', data.sources || [], data.usage || null);
+      answerArticle.replaceChildren();
+      renderAssistantMarkdown(answerArticle, streamedAnswer);
+      appendMessageDetails(answerArticle, sources, usage);
+      messages.scrollTop = messages.scrollHeight;
     }
   } catch (error) {
+    streamFinished = true;
+    if (typewriter) await typewriter;
     if (error.name !== 'AbortError' && requestGeneration === chatGeneration) {
+      if (answerArticle && !streamedAnswer) answerArticle.remove();
       addMessage(error.message, 'assistant');
     }
   } finally {

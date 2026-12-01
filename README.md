@@ -32,4 +32,5 @@ Set `LLM_PROVIDER=none` to use extractive answers directly from policy passages.
 
 - `GET /api/health`
 - `POST /api/ask` — JSON body `{"question":"..."}`
+- `POST /api/ask/stream` — JSON body `{"question":"..."}`; streams answer events using Server-Sent Events (`metadata`, `token`, `usage`, and `done`)
 - `POST /api/reindex`
