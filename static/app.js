@@ -35,7 +35,7 @@ function addMessage(text, role, sources = [], usage = null) {
   return article;
 }
 
-function appendMessageDetails(article, sources, usage) {
+function appendMessageDetails(article, sources, usage, timing = null) {
   if (sources.length) {
     const list = document.createElement('div');
     list.className = 'sources';
@@ -55,6 +55,16 @@ function appendMessageDetails(article, sources, usage) {
     usageDiv.className = 'usage';
     usageDiv.textContent = `Tokens — Prompt: ${usage.prompt_tokens}, Completion: ${usage.completion_tokens}, Total: ${usage.total_tokens}`;
     article.append(usageDiv);
+  }
+
+  if (timing) {
+    const formatLatency = (milliseconds) => milliseconds >= 1000
+      ? `${(milliseconds / 1000).toFixed(2)}s`
+      : `${milliseconds}ms`;
+    const timingDiv = document.createElement('div');
+    timingDiv.className = 'timing';
+    timingDiv.textContent = formatLatency(timing.total_response_time);
+    article.append(timingDiv);
   }
 }
 
@@ -97,6 +107,8 @@ form.addEventListener('submit', async (event) => {
   if (!question) return;
 
   const requestGeneration = chatGeneration;
+  const requestStartedAt = performance.now();
+  let totalResponseMs = null;
   addMessage(question, 'user');
   input.value = '';
   const button = form.querySelector('button');
@@ -160,12 +172,16 @@ form.addEventListener('submit', async (event) => {
       }
     });
     streamFinished = true;
+    totalResponseMs = performance.now() - requestStartedAt;
     await typewriter;
 
     if (requestGeneration === chatGeneration) {
+      const timing = {
+        total_response_time: Math.round(totalResponseMs ?? performance.now() - requestStartedAt),
+      };
       answerArticle.replaceChildren();
       renderAssistantMarkdown(answerArticle, streamedAnswer);
-      appendMessageDetails(answerArticle, sources, usage);
+      appendMessageDetails(answerArticle, sources, usage, timing);
       messages.scrollTop = messages.scrollHeight;
     }
   } catch (error) {
