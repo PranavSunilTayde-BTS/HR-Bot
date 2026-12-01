@@ -41,7 +41,7 @@ def health():
 
 def _conversational_response(question: str) -> AskResponse | None:
     conversational = question.strip().lower()
-    greetings = {"hi", "hello", "hey", "good morning", "good afternoon", "good evening"}
+    greetings = {"hi", "hello", "hey", "good morning", "good afternoon", "good evening", "how are you", "how's it going", "what's up", "greetings", "salutations", "yo", "hiya", "sup"}
     if conversational in greetings:
         return AskResponse(
             answer="Hello! I'm the HR Policy Assistant. I can answer questions about company HR policies such as leave, benefits, code of conduct, and remote work. What would you like to know?",
